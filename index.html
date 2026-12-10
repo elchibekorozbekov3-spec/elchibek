@@ -302,7 +302,7 @@ const T = {
     homeT:"Добавить на экран телефона",homeD:"Иконка визитки на главном экране",
     iosS1:"Нажмите",iosShare:"Поделиться",iosS1b:"внизу экрана",iosS2:"Выберите",iosHome:"На экран «Домой»",iosS3:"Нажмите «Добавить»",
     andS1:"Откройте меню браузера",andHome:"Добавить на главный экран",close:"Закрыть",
-    lWa:"Личный WhatsApp",lWaW:"Рабочий WhatsApp",lPhone:"Личный телефон",lWork:"Рабочий телефон",lIgP:"Личный Instagram",lIgW:"Instagram Elfintech",lWeb:"Сайт компании",
+    lWa:"Личный WhatsApp (запасной)",lWaW:"Рабочий WhatsApp",lPhone:"Личный телефон (запасной)",lWork:"Рабочий телефон",lIgP:"Личный Instagram",lIgW:"Instagram Elfintech",lWeb:"Сайт компании",
     copied:"Скопировано",linkCopied:"Ссылка скопирована",added:"Готово",vcfDone:"Откройте файл, чтобы добавить контакт",
     shareText:"Визитка: "},
   kg:{save:"Визитканы сактоо",saveShort:"Визитканы",saveLong:" сактоо",write:"WhatsApp",call:"Чалуу",contacts:"Байланыштар",products:"Бизнес үчүн продуктулар",
@@ -311,7 +311,7 @@ const T = {
     homeT:"Телефондун экранына кошуу",homeD:"Башкы экранда визитканын белгиси",
     iosS1:"Экрандын ылдыйындагы",iosShare:"Бөлүшүү",iosS1b:"баскычын басыңыз",iosS2:"Тандаңыз:",iosHome:"«Башкы экранга»",iosS3:"«Кошуу» баскычын басыңыз",
     andS1:"Браузердин менюсун ачыңыз",andHome:"Башкы экранга кошуу",close:"Жабуу",
-    lWa:"Жеке WhatsApp",lWaW:"Жумушчу WhatsApp",lPhone:"Жеке телефон",lWork:"Жумушчу телефон",lIgP:"Жеке Instagram",lIgW:"Elfintech Instagram",lWeb:"Компаниянын сайты",
+    lWa:"Жеке WhatsApp (запастагы)",lWaW:"Жумушчу WhatsApp",lPhone:"Жеке телефон (запастагы)",lWork:"Жумушчу телефон",lIgP:"Жеке Instagram",lIgW:"Elfintech Instagram",lWeb:"Компаниянын сайты",
     copied:"Көчүрүлдү",linkCopied:"Шилтеме көчүрүлдү",added:"Даяр",vcfDone:"Байланышты кошуу үчүн файлды ачыңыз",
     shareText:"Визитка: "}
 };
@@ -324,6 +324,7 @@ const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" 
 const isAndroid = /Android/i.test(ua);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const waLink = () => `${C.whatsapp}?text=${encodeURIComponent(C.whatsappText[lang])}`;
+const waWork = () => C.workWhatsapp ? `${C.workWhatsapp}?text=${encodeURIComponent(C.whatsappText[lang])}` : waLink();
 
 function render(){
   document.documentElement.lang = lang === "kg" ? "ky" : "ru";
@@ -333,14 +334,14 @@ function render(){
   $("#fn").textContent = C.firstName; $("#ln").textContent = C.lastName;
   $("#role").textContent = C.role[lang]; $("#company").textContent = C.company;
   $("#about").textContent = C.about[lang];
-  $("#ctaWa").href = waLink(); $("#ctaCall").href = `tel:${C.phone}`;
+  $("#ctaWa").href = waWork(); $("#ctaCall").href = `tel:${C.workPhone || C.phone}`;  // главные кнопки — рабочий номер
   $("#footSite").href = C.website; $("#footSite").textContent = C.websiteDisplay;
 
   const rows = [
-    {ic:"i-wa", cls:"g", l:T[lang].lWa, v:C.phoneDisplay, href:waLink(), copy:C.whatsapp, blank:true},
-    ...(C.workWhatsapp ? [{ic:"i-wa", cls:"d", l:T[lang].lWaW, v:C.workPhoneDisplay, href:`${C.workWhatsapp}?text=${encodeURIComponent(C.whatsappText[lang])}`, copy:C.workWhatsapp, blank:true}] : []),
-    {ic:"i-phone", cls:"g", l:T[lang].lPhone, v:C.phoneDisplay, href:`tel:${C.phone}`, copy:C.phone},
-    ...(C.workPhone ? [{ic:"i-phone", cls:"d", l:T[lang].lWork, v:C.workPhoneDisplay, href:`tel:${C.workPhone}`, copy:C.workPhone}] : []),
+    ...(C.workWhatsapp ? [{ic:"i-wa", cls:"g", l:T[lang].lWaW, v:C.workPhoneDisplay, href:waWork(), copy:C.workWhatsapp, blank:true}] : []),
+    ...(C.workPhone ? [{ic:"i-phone", cls:"g", l:T[lang].lWork, v:C.workPhoneDisplay, href:`tel:${C.workPhone}`, copy:C.workPhone}] : []),
+    {ic:"i-wa", cls:"d", l:T[lang].lWa, v:C.phoneDisplay, href:waLink(), copy:C.whatsapp, blank:true},
+    {ic:"i-phone", cls:"d", l:T[lang].lPhone, v:C.phoneDisplay, href:`tel:${C.phone}`, copy:C.phone},
     {ic:"i-ig", cls:"ig", l:T[lang].lIgP, v:C.instagramPersonal.handle, href:C.instagramPersonal.url, copy:C.instagramPersonal.handle, blank:true},
     {ic:"i-ig", cls:"ig", l:T[lang].lIgW, v:C.instagramWork.handle, href:C.instagramWork.url, copy:C.instagramWork.handle, blank:true},
     {ic:"i-web", cls:"d", l:T[lang].lWeb, v:C.websiteDisplay, href:C.website, copy:C.website, blank:true},
@@ -408,8 +409,8 @@ function vcard(){
     `FN:${e(fullName)}`,
     `ORG:${e(C.company)}`,
     `TITLE:${e(C.role.ru)}`,
+    ...(C.workPhone ? [`TEL;TYPE=WORK,VOICE,PREF:${C.workPhone}`] : []),
     `TEL;TYPE=CELL,VOICE:${C.phone}`,
-    ...(C.workPhone ? [`TEL;TYPE=WORK,VOICE:${C.workPhone}`] : []),
     `item1.URL:${C.website}`, "item1.X-ABLabel:Elfintech",
     `item2.URL:${C.whatsapp}`, "item2.X-ABLabel:WhatsApp",
     ...(C.workWhatsapp ? [`item5.URL:${C.workWhatsapp}`, "item5.X-ABLabel:WhatsApp (work)"] : []),
@@ -417,7 +418,7 @@ function vcard(){
     `item4.URL:${C.instagramWork.url}`, "item4.X-ABLabel:Instagram Elfintech",
     `X-SOCIALPROFILE;TYPE=instagram:${C.instagramPersonal.url}`,
     `URL:${location.href.startsWith("http") ? location.href : C.website}`,
-    `NOTE:${e(`${C.role.ru} • ${C.company}\nWhatsApp: ${C.whatsapp}${C.workWhatsapp ? "\nWhatsApp (рабочий): " + C.workWhatsapp : ""}\nInstagram: ${C.instagramPersonal.url}\nInstagram Elfintech: ${C.instagramWork.url}\n${C.website}`)}`,
+    `NOTE:${e(`${C.role.ru} • ${C.company}${C.workWhatsapp ? "\nWhatsApp (рабочий): " + C.workWhatsapp : ""}\nWhatsApp (личный): ${C.whatsapp}\nInstagram: ${C.instagramPersonal.url}\nInstagram Elfintech: ${C.instagramWork.url}\n${C.website}`)}`,
     ...(C.vcardPhoto ? [`PHOTO;ENCODING=b;TYPE=JPEG:${C.vcardPhoto}`] : []),
     "END:VCARD"
   ];
