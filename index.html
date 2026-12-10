@@ -37,6 +37,8 @@ const CONFIG = {
   },
   phone:        "+996778669494",
   phoneDisplay: "+996 778 669 494",
+  workPhone:        "+996701701141",   // рабочий; "" — строка скрыта
+  workPhoneDisplay: "+996 701 701 141",
   whatsapp:     "https://wa.me/996778669494",
   whatsappText: { ru: "Здравствуйте, Элчибек! Я по визитке Elfintech.", kg: "Саламатсызбы, Элчибек! Elfintech визиткасы аркылуу жазып жатам." },
   website:        "https://elbagar.kg",
@@ -299,7 +301,7 @@ const T = {
     homeT:"Добавить на экран телефона",homeD:"Иконка визитки на главном экране",
     iosS1:"Нажмите",iosShare:"Поделиться",iosS1b:"внизу экрана",iosS2:"Выберите",iosHome:"На экран «Домой»",iosS3:"Нажмите «Добавить»",
     andS1:"Откройте меню браузера",andHome:"Добавить на главный экран",close:"Закрыть",
-    lWa:"WhatsApp",lPhone:"Телефон",lIgP:"Личный Instagram",lIgW:"Instagram Elfintech",lWeb:"Сайт компании",
+    lWa:"WhatsApp",lPhone:"Личный телефон",lWork:"Рабочий телефон",lIgP:"Личный Instagram",lIgW:"Instagram Elfintech",lWeb:"Сайт компании",
     copied:"Скопировано",linkCopied:"Ссылка скопирована",added:"Готово",vcfDone:"Откройте файл, чтобы добавить контакт",
     shareText:"Визитка: "},
   kg:{save:"Визитканы сактоо",saveShort:"Визитканы",saveLong:" сактоо",write:"WhatsApp",call:"Чалуу",contacts:"Байланыштар",products:"Бизнес үчүн продуктулар",
@@ -308,7 +310,7 @@ const T = {
     homeT:"Телефондун экранына кошуу",homeD:"Башкы экранда визитканын белгиси",
     iosS1:"Экрандын ылдыйындагы",iosShare:"Бөлүшүү",iosS1b:"баскычын басыңыз",iosS2:"Тандаңыз:",iosHome:"«Башкы экранга»",iosS3:"«Кошуу» баскычын басыңыз",
     andS1:"Браузердин менюсун ачыңыз",andHome:"Башкы экранга кошуу",close:"Жабуу",
-    lWa:"WhatsApp",lPhone:"Телефон",lIgP:"Жеке Instagram",lIgW:"Elfintech Instagram",lWeb:"Компаниянын сайты",
+    lWa:"WhatsApp",lPhone:"Жеке телефон",lWork:"Жумушчу телефон",lIgP:"Жеке Instagram",lIgW:"Elfintech Instagram",lWeb:"Компаниянын сайты",
     copied:"Көчүрүлдү",linkCopied:"Шилтеме көчүрүлдү",added:"Даяр",vcfDone:"Байланышты кошуу үчүн файлды ачыңыз",
     shareText:"Визитка: "}
 };
@@ -336,6 +338,7 @@ function render(){
   const rows = [
     {ic:"i-wa", cls:"g", l:T[lang].lWa, v:C.phoneDisplay, href:waLink(), copy:C.whatsapp, blank:true},
     {ic:"i-phone", cls:"g", l:T[lang].lPhone, v:C.phoneDisplay, href:`tel:${C.phone}`, copy:C.phone},
+    ...(C.workPhone ? [{ic:"i-phone", cls:"d", l:T[lang].lWork, v:C.workPhoneDisplay, href:`tel:${C.workPhone}`, copy:C.workPhone}] : []),
     {ic:"i-ig", cls:"ig", l:T[lang].lIgP, v:C.instagramPersonal.handle, href:C.instagramPersonal.url, copy:C.instagramPersonal.handle, blank:true},
     {ic:"i-ig", cls:"ig", l:T[lang].lIgW, v:C.instagramWork.handle, href:C.instagramWork.url, copy:C.instagramWork.handle, blank:true},
     {ic:"i-web", cls:"d", l:T[lang].lWeb, v:C.websiteDisplay, href:C.website, copy:C.website, blank:true},
@@ -404,6 +407,7 @@ function vcard(){
     `ORG:${e(C.company)}`,
     `TITLE:${e(C.role.ru)}`,
     `TEL;TYPE=CELL,VOICE:${C.phone}`,
+    ...(C.workPhone ? [`TEL;TYPE=WORK,VOICE:${C.workPhone}`] : []),
     `item1.URL:${C.website}`, "item1.X-ABLabel:Elfintech",
     `item2.URL:${C.whatsapp}`, "item2.X-ABLabel:WhatsApp",
     `item3.URL:${C.instagramPersonal.url}`, "item3.X-ABLabel:Instagram",
