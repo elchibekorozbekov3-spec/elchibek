@@ -51,6 +51,7 @@ const CONFIG = {
     { name: "ELCRM",   ru: "Клиенты и продажи",     kg: "Кардарлар жана сатуу" },
     { name: "ELSALYK", ru: "Документы и налоги",    kg: "Документтер жана салыктар" }
   ],
+  vcfFile: "elchibek-orozbekov.vcf",   // файл контакта рядом с index.html (пересоздаётся скриптом build-vcf.js)
   defaultLang: "ru"
 };
 /* ============================================================================ */
@@ -277,6 +278,9 @@ main{padding:0 16px calc(28px + env(safe-area-inset-bottom));margin-top:-52px;po
       <span class="d" data-t="homeD">Иконка визитки на главном экране</span></span>
     </button>
 
+    <div class="steps" id="inappTip">
+      <div class="step"><span class="num">!</span><span data-t="inappT">Если контакт не открылся: нажмите ⋯ вверху и выберите «Открыть в браузере», затем снова «Сохранить в Контакты».</span></div>
+    </div>
     <div class="steps" id="stepsIos">
       <div class="step"><span class="num">1</span><span><span data-t="iosS1">Нажмите</span> <span class="kbd"><svg><use href="#i-share"/></svg><span data-t="iosShare">Поделиться</span></span> <span data-t="iosS1b">внизу экрана</span></span></div>
       <div class="step"><span class="num">2</span><span><span data-t="iosS2">Выберите</span> <span class="kbd"><svg><use href="#i-plus"/></svg><span data-t="iosHome">На экран «Домой»</span></span></span></div>
@@ -301,7 +305,7 @@ const T = {
     vcfT:"Сохранить в Контакты",rec:"удобнее",vcfD:"Имя, телефон, WhatsApp, Instagram и сайт за одно нажатие",
     homeT:"Добавить на экран телефона",homeD:"Иконка визитки на главном экране",
     iosS1:"Нажмите",iosShare:"Поделиться",iosS1b:"внизу экрана",iosS2:"Выберите",iosHome:"На экран «Домой»",iosS3:"Нажмите «Добавить»",
-    andS1:"Откройте меню браузера",andHome:"Добавить на главный экран",close:"Закрыть",
+    andS1:"Откройте меню браузера",andHome:"Добавить на главный экран",close:"Закрыть",inappT:"Если контакт не открылся: нажмите ⋯ вверху и выберите «Открыть в браузере» (Safari или Chrome), затем снова «Сохранить в Контакты».",
     lWa:"Личный WhatsApp (запасной)",lWaW:"Рабочий WhatsApp",lPhone:"Личный телефон (запасной)",lWork:"Рабочий телефон",lIgP:"Личный Instagram",lIgW:"Instagram Elfintech",lWeb:"Сайт компании",
     copied:"Скопировано",linkCopied:"Ссылка скопирована",added:"Готово",vcfDone:"Откройте файл, чтобы добавить контакт",
     shareText:"Визитка: "},
@@ -310,7 +314,7 @@ const T = {
     vcfT:"Байланыштарга сактоо",rec:"ыңгайлуу",vcfD:"Аты, телефону, WhatsApp, Instagram жана сайт бир басуу менен",
     homeT:"Телефондун экранына кошуу",homeD:"Башкы экранда визитканын белгиси",
     iosS1:"Экрандын ылдыйындагы",iosShare:"Бөлүшүү",iosS1b:"баскычын басыңыз",iosS2:"Тандаңыз:",iosHome:"«Башкы экранга»",iosS3:"«Кошуу» баскычын басыңыз",
-    andS1:"Браузердин менюсун ачыңыз",andHome:"Башкы экранга кошуу",close:"Жабуу",
+    andS1:"Браузердин менюсун ачыңыз",andHome:"Башкы экранга кошуу",close:"Жабуу",inappT:"Байланыш ачылбаса: жогору жактагы ⋯ баскычын басып, «Браузерде ачуу» (Safari же Chrome) тандаңыз, анан кайра «Байланыштарга сактоо» басыңыз.",
     lWa:"Жеке WhatsApp (запастагы)",lWaW:"Жумушчу WhatsApp",lPhone:"Жеке телефон (запастагы)",lWork:"Жумушчу телефон",lIgP:"Жеке Instagram",lIgW:"Elfintech Instagram",lWeb:"Компаниянын сайты",
     copied:"Көчүрүлдү",linkCopied:"Шилтеме көчүрүлдү",added:"Даяр",vcfDone:"Байланышты кошуу үчүн файлды ачыңыз",
     shareText:"Визитка: "}
@@ -394,49 +398,71 @@ $("#shareBtn").onclick = async () => {
 
 /* ---------- bottom sheet ---------- */
 const root = $("#sheetRoot");
-const openSheet = () => { root.classList.add("open"); document.body.style.overflow = "hidden"; };
+const openSheet = () => { if (typeof inApp !== "undefined" && inApp) $("#inappTip").classList.add("on"); root.classList.add("open"); document.body.style.overflow = "hidden"; };
 const closeSheet = () => { root.classList.remove("open"); document.body.style.overflow = ""; document.querySelectorAll(".steps").forEach(s => s.classList.remove("on")); };
 $("#saveTop").onclick = openSheet; $("#saveBottom").onclick = openSheet;
 $("#scrim").onclick = closeSheet; $("#closeSheet").onclick = closeSheet;
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
 
 /* ---------- vCard ---------- */
-function vcard(){
+/* vCard 3.0: строки ≤75 байт (folding), CRLF, CHARSET для кириллицы — так его понимают и iPhone, и Samsung/Xiaomi/Google Contacts */
+function buildVcard(C, pageUrl){
   const e = s => String(s).replace(/\\/g,"\\\\").replace(/\n/g,"\\n").replace(/([,;])/g,"\\$1");
+  const U = ";CHARSET=UTF-8";
   const lines = [
     "BEGIN:VCARD","VERSION:3.0",
     `N:${e(C.lastName)};${e(C.firstName)};;;`,
-    `FN:${e(fullName)}`,
+    `FN:${e(C.firstName + " " + C.lastName)}`,
     `ORG:${e(C.company)}`,
-    `TITLE:${e(C.role.ru)}`,
+    `TITLE${U}:${e(C.role.ru)}`,
     ...(C.workPhone ? [`TEL;TYPE=WORK,VOICE,PREF:${C.workPhone}`] : []),
     `TEL;TYPE=CELL,VOICE:${C.phone}`,
+    `URL:${pageUrl || C.website}`,
     `item1.URL:${C.website}`, "item1.X-ABLabel:Elfintech",
-    `item2.URL:${C.whatsapp}`, "item2.X-ABLabel:WhatsApp",
-    ...(C.workWhatsapp ? [`item5.URL:${C.workWhatsapp}`, "item5.X-ABLabel:WhatsApp (work)"] : []),
+    ...(C.workWhatsapp ? [`item2.URL:${C.workWhatsapp}`, "item2.X-ABLabel:WhatsApp"] : []),
     `item3.URL:${C.instagramPersonal.url}`, "item3.X-ABLabel:Instagram",
     `item4.URL:${C.instagramWork.url}`, "item4.X-ABLabel:Instagram Elfintech",
     `X-SOCIALPROFILE;TYPE=instagram:${C.instagramPersonal.url}`,
-    `URL:${location.href.startsWith("http") ? location.href : C.website}`,
-    `NOTE:${e(`${C.role.ru} • ${C.company}${C.workWhatsapp ? "\nWhatsApp (рабочий): " + C.workWhatsapp : ""}\nWhatsApp (личный): ${C.whatsapp}\nInstagram: ${C.instagramPersonal.url}\nInstagram Elfintech: ${C.instagramWork.url}\n${C.website}`)}`,
+    `NOTE${U}:${e(`${C.role.ru} • ${C.company}${C.workWhatsapp ? "\nWhatsApp (рабочий): " + C.workWhatsapp : ""}\nWhatsApp (личный): ${C.whatsapp}\nInstagram: ${C.instagramPersonal.url}\nInstagram Elfintech: ${C.instagramWork.url}\n${C.website}`)}`,
     ...(C.vcardPhoto ? [`PHOTO;ENCODING=b;TYPE=JPEG:${C.vcardPhoto}`] : []),
     "END:VCARD"
   ];
-  return lines.join("\r\n");
+  const enc = new TextEncoder();
+  const fold = line => {
+    const out = []; let cur = "", bytes = 0, limit = 75;
+    for (const ch of line) {
+      const b = enc.encode(ch).length;
+      if (bytes + b > limit) { out.push(cur); cur = " "; bytes = 1; limit = 75; }
+      cur += ch; bytes += b;
+    }
+    out.push(cur); return out.join("\r\n");
+  };
+  return lines.map(fold).join("\r\n") + "\r\n";
 }
+const vcard = () => buildVcard(C, location.href.startsWith("http") ? location.href.split("#")[0] : "");
+const inApp = /Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|musical_ly|Snapchat|; wv\)/i.test(ua);
+
 $("#optVcf").onclick = () => {
+  // 1) Основной путь: настоящий .vcf-файл рядом с index.html. Его открывают iPhone (карточка «Создать контакт»)
+  //    и Android (скачивание → «Открыть» → Контакты). data:/blob: ссылки многие браузеры блокируют.
+  if (C.vcfFile && location.protocol.startsWith("http")) {
+    if (inApp) $("#inappTip").classList.add("on");
+    location.href = new URL(C.vcfFile, location.href).href;
+    if (!isIOS) toast(T[lang].vcfDone);
+    return;
+  }
+  // 2) Запасной путь (файл открыт локально или vcfFile не задан): генерация в браузере.
   const data = vcard();
   const fname = `${C.firstName}-${C.lastName}.vcf`;
-  if (isIOS) {
-    // iOS Safari открывает vCard из data-URL сразу в карточке контакта
-    location.href = "data:text/vcard;charset=utf-8," + encodeURIComponent(data);
-  } else {
-    const url = URL.createObjectURL(new Blob([data], {type:"text/vcard;charset=utf-8"}));
-    const a = Object.assign(document.createElement("a"), {href:url, download:fname});
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
-    toast(T[lang].vcfDone);
+  const file = new File([data], fname, {type:"text/vcard"});
+  if (navigator.canShare && navigator.canShare({files:[file]})) {
+    navigator.share({files:[file], title:fullName}).catch(()=>{}); return;
   }
+  const url = URL.createObjectURL(file);
+  const a = Object.assign(document.createElement("a"), {href:url, download:fname});
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  toast(T[lang].vcfDone);
 };
 
 /* ---------- home screen: manifest + icon generated in-browser ---------- */
